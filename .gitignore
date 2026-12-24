@@ -1,0 +1,59 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+
+# Original game material (disk images, manual, map, ROMs, emulator states) and anything
+# extracted from it stays local. Paths to the originals live in local.config.json.
+local/
+local.config*.json
+*.dsk
+*.DSK
+*.do
+*.DO
+*.po
+*.PO
+*.2mg
+*.hdv
+*.woz
+*.nib
+*.a2r
+*.aws
+*.aws.yaml
+*.aws.yaml.*
+*.rom
+*.ROM
+*.bin
+*.BIN
+*.chr
+*.CHR
+*.gif
+*.GIF
+*.doc
+*.DOC
+*.pdf
+WARLANC*
+WARLANCE.*
+
+# Fonts made from the disks (src/ui/screen-font.ts, by tools/build-site.mjs) go to the site only.
+*.ttf
+*.woff
+*.woff2
+
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Logs and tool state
+*.log
+.claude/
+.superpowers/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+src/scratch/

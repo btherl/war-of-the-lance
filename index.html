@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- The game-internals site's icon, two folders up there; Vite leaves these links as written. -->
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml" vite-ignore>
+  <link rel="icon" href="../../favicon.png" sizes="32x32" type="image/png" vite-ignore>
+  <title>Play – War of the Lance – Game Internals</title>
+  <meta name="description" content="Play SSI's War of the Lance (Apple II) in your browser, rebuilt from the original's code.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700&family=Alegreya:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&family=Uncial+Antiqua&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <style>
+    /* The play page of the War of the Lance research pages (game-internals site/war-of-the-lance/,
+       wotl.css): the same palette and type, inlined so the page also works on its own. */
+    :root {
+      --bg: #efeeea; --sheet: #f8f7f3; --ink: #23201d; --ink-2: #4f4a43; --ink-3: #69635a; --rule: #d2cdc3;
+      --highlord: #9a2131; --highlord-wash: rgba(154, 33, 49, 0.08); --link: #8a1f2e; --code-bg: #e7e4dd;
+      --font-head: "Alegreya SC", "Palatino Linotype", Palatino, Georgia, serif;
+      --font-body: "Alegreya", "Palatino Linotype", Palatino, Georgia, serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Consolas, monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #161412; --sheet: #1f1c19; --ink: #ebe5dc; --ink-2: #c2b9ad; --ink-3: #9a9185; --rule: #39342e;
+        --highlord: #e5788a; --highlord-wash: rgba(229, 120, 138, 0.1); --link: #f08c9c; --code-bg: #2a2622; color-scheme: dark;
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #161412; --sheet: #1f1c19; --ink: #ebe5dc; --ink-2: #c2b9ad; --ink-3: #9a9185; --rule: #39342e;
+      --highlord: #e5788a; --highlord-wash: rgba(229, 120, 138, 0.1); --link: #f08c9c; --code-bg: #2a2622; color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 18px/1.6 var(--font-body); }
+    a { color: var(--link); text-underline-offset: 2px; }
+    a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--highlord); outline-offset: 2px; }
+    main { max-width: 920px; margin: 0 auto; padding: 32px 16px 64px; display: grid; gap: 18px; }
+    .crumbs { font-size: 15px; color: var(--ink-3); margin: 0; }
+    .crumbs a { color: var(--ink-2); text-decoration: none; }
+    .crumbs a:hover { text-decoration: underline; }
+    h1 { font-family: var(--font-head); font-weight: 700; font-size: 36px; line-height: 1.12; margin: 0; }
+    p { margin: 0; max-width: 70ch; }
+    nav.tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    nav.tabs a { font-size: 16px; text-decoration: none; color: var(--ink-2); border: 1px solid var(--rule); background: var(--sheet); padding: 3px 13px; border-radius: 999px; }
+    nav.tabs a[aria-current="page"] { color: var(--ink); border-color: var(--highlord); box-shadow: inset 0 -2px 0 var(--highlord); }
+    .sheet { background: var(--sheet); border: 1px solid var(--rule); border-radius: 8px; padding: 20px 22px; display: grid; gap: 12px; }
+    .sheet h2 { font: 700 22px/1.25 var(--font-head); margin: 0; }
+    input[type=file] { font: 16px var(--font-body); max-width: 100%; }
+    [hidden] { display: none !important; }
+    /* The on-screen keys (src/ui/keypad.ts): big, quick to tap, and holding still. The pad is
+       always 3 by 3 and the action always sits beside it, whatever the game is waiting for. */
+    .keypad { display: flex; gap: 18px; align-items: center; justify-content: center; min-height: 168px; }
+    .keypad button { font: 600 20px/1 var(--font-body); color: var(--ink); background: var(--sheet); border: 1px solid var(--rule);
+      border-radius: 10px; min-width: 56px; min-height: 52px; padding: 0 12px; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+    .keypad button:active:not(:disabled) { background: var(--highlord-wash); border-color: var(--highlord); }
+    .keypad button:disabled { opacity: 0.3; cursor: default; }
+    .keypad-arrow { width: 24px; height: 24px; display: block; margin: auto; fill: none; stroke: currentColor; stroke-width: 2.5;
+      stroke-linecap: round; stroke-linejoin: round; }
+    .keypad-pad { display: grid; grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(3, 52px); gap: 6px; flex: none;
+      grid-template-areas: "nw n ne" "w . e" "sw s se"; }
+    .keypad-side { width: 136px; flex: none; display: flex; align-items: center; justify-content: center; }
+    .keypad-side .keypad-action { width: 100%; min-height: 64px; font-family: var(--font-head); }
+    .keypad-note { color: var(--ink-3); font-size: 16px; text-align: center; margin: 0; }
+    .keypad-digits, .keypad-typing { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
+    .keypad-digits button { min-width: 64px; }
+    .keypad-typing button { font-family: var(--font-head); min-width: 120px; }
+    .keypad-text { font: 18px var(--font-mono); text-transform: uppercase; padding: 8px 10px; width: 100%; max-width: 360px;
+      color: var(--ink); background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; }
+    /* A phone on its side: the keys beside the screen, so the screen stays large. */
+    @media (orientation: landscape) and (max-height: 520px) {
+      #game { grid-template-columns: minmax(0, 1fr) 212px; }
+      #game > * { grid-column: 1; }
+      #game > #keypad { grid-column: 2; grid-row: 1 / span 3; flex-direction: column; align-self: center; gap: 10px; min-height: 0; }
+      #game > #keypad .keypad-side { width: 180px; }
+      #game > #keypad .keypad-digits button { min-width: 0; flex: 1 1 56px; }
+    }
+    .skip { position: absolute; left: 16px; top: -60px; z-index: 100; padding: 6px 14px; background: var(--sheet); color: var(--link);
+      border: 2px solid currentColor; border-radius: 6px; font-weight: 600; text-decoration: none; }
+    .skip:focus { top: 12px; }
+    #game { display: grid; gap: 10px; }
+    #message { color: var(--highlord); min-height: 1.5em; }
+    #screen { width: 100%; aspect-ratio: 280 / 192; background: #000; display: block; border-radius: 4px; }
+    #status { color: var(--ink-2); font-size: 16px; min-height: 1.6em; }
+    .row { display: flex; gap: 10px 20px; align-items: center; flex-wrap: wrap; font-size: 16px; }
+    select, button { font: 16px var(--font-body); color: var(--ink); background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: 3px 10px; }
+    button { cursor: pointer; }
+    .keys { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; font-size: 16px; margin: 0; }
+    .keys dt { font-family: var(--font-mono); font-size: 14px; color: var(--ink-2); }
+    .keys dd { margin: 0; }
+    .note { color: var(--ink-3); font-size: 15px; }
+    .options { display: grid; gap: 14px; }
+    .options fieldset { border: 1px solid var(--rule); border-radius: 6px; margin: 0; padding: 10px 14px 12px; display: grid; gap: 10px; min-width: 0; }
+    .options legend { font: 700 16px var(--font-head); color: var(--ink-2); padding: 0 6px; }
+    .option { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 16px; }
+    .option input[type=checkbox] { margin: 0; width: 16px; height: 16px; accent-color: var(--highlord); }
+    /* Keys, Options, Saves and records: tabs under the screen, one panel open at a time (or none). */
+    .panels { display: flex; flex-wrap: wrap; border-bottom: 2px solid var(--highlord); }
+    .panels button { border: 0; border-radius: 0; background: none; color: var(--ink-2); padding: 5px 16px; font: 600 17px var(--font-body); }
+    .panels button[aria-expanded="true"] { color: var(--highlord); background: var(--highlord-wash); box-shadow: inset 0 3px 0 var(--highlord); }
+    .panels button[aria-expanded="false"]:hover { color: var(--ink); }
+    /* (Saves and records while watching a record: faded, like ink worn from the page.) */
+    .panels button:disabled, .panels button:disabled:hover { color: var(--ink-3); opacity: 0.5; cursor: not-allowed; }
+    .panel { display: grid; gap: 12px; border: 1px solid var(--rule); border-top: 0; padding: 14px 18px 16px; margin-top: -10px; }
+    .panel .options { grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); align-items: start; }
+    #pause-row:has(#pause[hidden]):has(#players[hidden]) { display: none; }
+    /* Who plays each side, under the screen once a game is under way: a chip per side, clicked to
+       switch it from the next turn (pending: dashed, with the turn it takes over). */
+    .players { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+    .player { border-radius: 999px; padding: 2px 13px; }
+    .player.pending { border-style: dashed; border-color: var(--highlord); }
+    .player .side { font-weight: 600; }
+    .player .highlord { color: var(--highlord); }
+    .player .whitestone { color: var(--whitestone); }
+    .players-help { border-radius: 50%; width: 24px; height: 24px; padding: 0; font: 600 14px/1 var(--font-body); color: var(--ink-2); }
+    #players-help { color: var(--ink-3); font-size: 15px; margin-top: -4px; }
+    .heading { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+    button.small { font-size: 14px; padding: 1px 9px; color: var(--ink-2); }
+    .option .help { flex-basis: 100%; margin: 0; color: var(--ink-3); font-size: 15px; }
+    .options .group-note { color: var(--ink-3); font-size: 15px; }
+    #watch-text { display: grid; gap: 10px; }
+    .option details.fixes { flex-basis: 100%; font-size: 15px; }
+    .fixes summary { cursor: pointer; color: var(--ink-2); width: max-content; }
+    .fixes dl { margin: 8px 0 6px; display: grid; gap: 4px; }
+    .fixes dt { font-weight: 600; color: var(--ink); margin-top: 6px; }
+    .fixes dd { margin: 0 0 0 14px; display: grid; gap: 2px; color: var(--ink-2); }
+    .fixes dd p, .fixes > p { max-width: 70ch; }
+    .fix-state { font: 500 12px/1.6 var(--font-mono); letter-spacing: 0.04em; padding: 0 7px; border-radius: 4px; border: 1px solid var(--rule); color: var(--ink-2); }
+    .fix-state.pending { border-color: var(--highlord); color: var(--highlord); }
+    .fixes-notice { border: 1px solid var(--highlord); border-radius: 6px; padding: 10px 12px; display: grid; gap: 6px; justify-items: start; font-size: 16px; }
+    .fixes-notice p { margin: 0; max-width: 70ch; }
+    .fixes-notice .warning { color: var(--ink-2); font-size: 15px; }
+    main > *, #viewer, #inspect { min-width: 0; }
+    #v-goto-turn { width: 4em; }
+    .goto { white-space: nowrap; }
+    #overview { width: 100%; max-width: 100%; image-rendering: pixelated; display: block; border-radius: 4px; cursor: crosshair; }
+    #where { font: 14px/1.5 var(--font-mono); color: var(--ink-2); min-height: 3em; }
+    /* The replay's map and the selected square's units: always the same size, so the page never
+       changes height under the viewer's buttons. The units go under the map, a row each, in a box
+       of fixed height; a long list scrolls inside it (its headings staying put). */
+    #inspect { display: grid; gap: 8px; }
+    .inspect-body { display: grid; gap: 12px; }
+    #square { height: 18em; overflow: auto; border: 1px solid var(--rule); padding: 6px 10px; font-size: 15px; }
+    #square p { margin: 0 0 4px; }
+    #square th { position: sticky; top: -6px; background: var(--sheet); }
+    #square .highlord { color: var(--highlord); font-weight: 600; }
+    #square .whitestone { color: var(--whitestone); font-weight: 600; }
+    .tablewrap { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; font-size: 15px; }
+    th, td { text-align: left; padding: 4px 10px 4px 0; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+    th { font: 500 12px/1.3 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
+    @media (max-width: 520px) { body { font-size: 17px; } h1 { font-size: 30px; } .sheet { padding: 16px; } }
+    /* The Chronicle look of the research pages (game-internals chronicle.css): a parchment page on a dark desk,
+       the game's own font for titles, rubric red and gold, and an engraved vignette at the head of each panel. */
+    :root {
+      --desk: #3a2a1c; --bg: #e4d1aa; --sheet: #efe1c0; --ink: #2e2116; --ink-2: #4e3b28; --ink-3: #6b5439; --rule: #c2a878;
+      --gold: #a0752e; --highlord: #8e1c1c; --highlord-wash: rgba(142, 28, 28, 0.08); --link: #8e1c1c; --code-bg: #e2cfa4;
+      --cap-ink: #f3e4c0; --whitestone: #1f4f8a; --paper-edge: rgba(110, 70, 25, 0.3);
+      --font-head: "Uncial Antiqua", "Palatino Linotype", Georgia, serif;
+      --font-body: "Crimson Pro", "Palatino Linotype", Palatino, Georgia, serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --desk: #0d0906; --bg: #2a2018; --sheet: #241b14; --ink: #ecdfc3; --ink-2: #cdbb98; --ink-3: #a8946f; --rule: #5a4630;
+        --gold: #c9a052; --highlord: #e48a72; --highlord-wash: rgba(228, 138, 114, 0.1); --link: #eb9a80; --code-bg: #33281d;
+        --cap-ink: #2a1a10; --whitestone: #8db3e2; --paper-edge: rgba(0, 0, 0, 0.45); color-scheme: dark;
+      }
+    }
+    :root[data-theme="dark"] {
+      --desk: #0d0906; --bg: #2a2018; --sheet: #241b14; --ink: #ecdfc3; --ink-2: #cdbb98; --ink-3: #a8946f; --rule: #5a4630;
+      --gold: #c9a052; --highlord: #e48a72; --highlord-wash: rgba(228, 138, 114, 0.1); --link: #eb9a80; --code-bg: #33281d;
+      --cap-ink: #2a1a10; --whitestone: #8db3e2; --paper-edge: rgba(0, 0, 0, 0.45); color-scheme: dark;
+    }
+    body { background: var(--desk); font-size: 19px; line-height: 1.55; }
+    main { max-width: 960px; margin: 28px auto 48px; padding: 44px 56px 56px; gap: 22px;
+      background: radial-gradient(ellipse at 50% 35%, transparent 60%, var(--paper-edge) 100%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.42 0 0 0 0 0.28 0 0 0 0 0.1 0 0 0 0.2 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"), var(--sheet);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25), 0 18px 50px rgba(0, 0, 0, 0.55); border-radius: 2px; }
+    .crumbs { text-align: left; font-style: italic; color: var(--ink-3); }
+    .crumbs a { color: var(--ink-3); }
+    /* (The titles in the game's own screen font, as on the research pages: ROPE.CHR, the font the game loads at $FD00,
+       made into a font from the disk beside the page, src/ui/screen-font.ts; capitals only; one screen pixel is 1/8 em,
+       so sizes are multiples of 8px.) */
+    @font-face { font-family: "WotL Screen"; src: url("wotl-screen.ttf") format("truetype"); }
+    h1 { text-align: center; font: 400 40px/1.25 "WotL Screen", var(--font-head); text-transform: uppercase; color: var(--highlord); }
+    nav.tabs { justify-content: center; gap: 2px 0; }
+    nav.tabs a { border: 0; background: none; border-radius: 0; padding: 0 2px; font-size: 18px; }
+    nav.tabs a + a::before { content: "\2766"; color: var(--gold); font-size: 12px; margin: 0 12px 0 10px; vertical-align: 2px; display: inline-block; }
+    nav.tabs a[aria-current="page"] { box-shadow: none; color: var(--highlord); font-weight: 600; }
+    .sheet { background: linear-gradient(var(--gold), var(--gold)) 0 27px / calc(50% - 50px) 1px no-repeat,
+        linear-gradient(var(--gold), var(--gold)) 0 31px / calc(50% - 50px) 1px no-repeat,
+        linear-gradient(var(--gold), var(--gold)) 100% 27px / calc(50% - 50px) 1px no-repeat,
+        linear-gradient(var(--gold), var(--gold)) 100% 31px / calc(50% - 50px) 1px no-repeat;
+      border: 0; border-radius: 0; padding: 0; margin-top: 26px; }
+    .sheet::before { content: ""; display: block; width: 58px; height: 58px; margin: 0 auto;
+      background: var(--highlord); -webkit-mask: var(--vignette) center / contain no-repeat; mask: var(--vignette) center / contain no-repeat; }
+    .sheet h2 { font: 400 32px/1.25 "WotL Screen", var(--font-head); text-transform: uppercase; text-align: center; }
+    .heading { justify-content: center; }
+    .panels { border-bottom-color: var(--gold); }
+    .panels button { font: 400 17px var(--font-head); }
+    .panel { border-radius: 0; }
+    @media (max-width: 720px) { .panels button { padding: 5px 9px; font-size: 16px; } .panel { padding: 12px 14px 14px; } }
+    #screen { border-radius: 0; outline: 3px double var(--gold); outline-offset: 5px; margin: 8px 0; }
+    select, button, .keypad button, .keypad-text, input[type=file] { background: var(--sheet); border-color: var(--rule); border-radius: 2px; }
+    .keypad button { box-shadow: 1px 1px 0 var(--rule); }
+    .options fieldset { border-color: var(--rule); border-radius: 2px; background: var(--highlord-wash); }
+    .options legend { font-weight: 400; font-size: 18px; }
+    .keys dt { color: var(--highlord); }
+    .note, .option .help, .options .group-note { font-style: italic; }
+    th { font: 600 14px/1.3 var(--font-body); font-variant: small-caps; text-transform: none; letter-spacing: 0.06em; border-bottom-color: var(--gold); }
+    td { border-bottom-style: dotted; }
+    .fix-state, .fixes-notice { border-radius: 2px; }
+    @media (max-width: 720px) {
+      main { margin: 0; padding: 28px 18px 40px; box-shadow: none; }
+      h1 { font-size: 32px; }
+      .sheet h2 { font-size: 24px; }
+      nav.tabs { gap: 4px 18px; }
+      nav.tabs a + a::before { content: none; }
+      nav.tabs a { font-size: 16px; }
+    }
+    .sheet { --vignette: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='black' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='24' r='6'/%3E%3Cpath d='M24 18 A6 6 0 0 1 24 30 Z' fill='black'/%3E%3Ccircle cx='24' cy='24' r='6'/%3E%3Ccircle cx='39' cy='24' r='6' fill='black'/%3E%3C/svg%3E"); }
+    .sheet[data-vignette="eye"] { --vignette: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='black' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 24 Q24 6 44 24 Q24 42 4 24 Z'/%3E%3Ccircle cx='24' cy='24' r='7'/%3E%3Ccircle cx='24' cy='24' r='2.5' fill='black'/%3E%3C/svg%3E"); }
+    .sheet[data-vignette="scroll"] { --vignette: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='black' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 10 H38 V36 M14 10 C10 10 10 16 14 16 H18 V10 M14 16 V36 M38 36 H12 C8 36 8 42 12 42 H34 C38 42 38 36 34 36 M20 18 H32 M20 24 H32 M20 30 H28'/%3E%3C/svg%3E"); }
+  </style>
+</head>
+<body>
+<a class="skip" href="#game">Skip to the game</a>
+<main>
+  <p class="crumbs"><a href="../../">Game Internals</a> › <a href="../">War of the Lance</a> › Play</p>
+  <h1>Play War of the Lance</h1>
+  <nav class="tabs" aria-label="Pages">
+    <a href="../">Overview</a>
+    <a href="./" aria-current="page">Play</a>
+    <a href="../strategy.html">The computer Highlord</a>
+    <a href="../combat.html">Combat</a>
+    <a href="../map.html">Map</a>
+    <a href="../stray-reads.html">Stray reads</a>
+    <a href="../bugs.html">Bugs</a>
+    <a href="../disks.html">The disks</a>
+  </nav>
+
+  <p>Play the (mostly) original game!  Bug fixes and Whitestone AI are on by default, and can be disabled.  Speed controls are also available in the settings below.</p>
+
+  <section id="setup" class="sheet" data-vignette="scroll">
+    <h2>Loading the game</h2>
+    <p>The game runs from the three disk images of the Apple II version: the scenario disk and both sides of the game disk.</p>
+    <div id="message" role="status"></div>
+  </section>
+
+  <section id="game" hidden>
+    <canvas id="screen" width="560" height="384" aria-label="The game screen"></canvas>
+    <div id="status" role="status"></div>
+    <div id="keypad" class="keypad" hidden></div>
+    <div class="row" id="pause-row">
+      <button id="pause" type="button" hidden>Pause</button>
+      <span id="players" class="players" hidden>
+        <button id="highlord-player" class="player" type="button" aria-describedby="players-help"><span class="side highlord">Highlord</span> · <span id="highlord-player-now">Computer</span></button>
+        <span id="highlord-player-pending" class="fix-state pending" hidden></span>
+        <button id="whitestone-player" class="player" type="button" aria-describedby="players-help"><span class="side whitestone">Whitestone</span> · <span id="whitestone-player-now">Computer</span></button>
+        <span id="whitestone-player-pending" class="fix-state pending" hidden></span>
+        <button id="players-help-button" class="players-help" type="button" aria-expanded="false" aria-controls="players-help" aria-label="About switching players">?</button>
+      </span>
+    </div>
+    <p id="players-help" hidden>Click a side to switch it between human and computer. The change takes over at the start of the next turn, when the news appears; until then the current player carries on. Click it again before then to cancel.</p>
+    <div class="panels" role="group" aria-label="Keys, options, saves and records">
+      <button type="button" aria-expanded="true" aria-controls="panel-keys">Keys</button>
+      <button type="button" aria-expanded="false" aria-controls="panel-options">Options</button>
+      <button type="button" aria-expanded="false" aria-controls="panel-saves">Saves and records</button>
+    </div>
+    <div id="panel-keys" class="panel">
+      <dl class="keys">
+        <dt>↑ ↓ ← →</dt><dd>Move through menus and the map (I, J, K, M also work, as on the Apple)</dd>
+        <dt>Space</dt><dd>Choose, or go on</dd>
+        <dt>Return</dt><dd>Finish typing a name (saving a game)</dd>
+      </dl>
+      <p class="note">The game starts at 2× speed with Fast Highlord objectives on; set Speed to Original and turn Fast Highlord objectives off in the options for the original's pauses and pace.</p>
+    </div>
+    <div id="panel-options" class="panel" hidden>
+      <div class="option">
+        <input id="caps" type="checkbox" checked><label for="caps">Caps lock</label>
+        <p class="help">Letters typed go to the game as capitals, as on the Apple.</p>
+      </div>
+      <div id="options" class="options"></div>
+    </div>
+    <div id="panel-saves" class="panel" hidden>
+      <div class="row">
+        <button id="export" type="button">Download the save disk (.dsk)</button>
+        <button id="load-save" type="button">Load a save disk (.dsk)</button>
+        <input id="load-save-file" type="file" accept=".dsk,application/octet-stream" hidden>
+        <button id="record" type="button">Download this game's record</button>
+        <button id="record-previous" type="button" hidden>Download the previous game's record</button>
+      </div>
+      <div id="save-message" role="status" class="note"></div>
+      <p class="note">Saved games go on a save disk kept in this browser, which you can download as a disk image and load again later, here or in another browser. A game record replays a game key by key under Watch a game record, below.</p>
+    </div>
+  </section>
+
+  <section id="watch" class="sheet" data-vignette="eye" hidden>
+    <div class="heading">
+      <h2>Watch a game record</h2>
+      <button id="watch-about" class="small" type="button" aria-expanded="false" aria-controls="watch-text" hidden>About records</button>
+    </div>
+    <div id="watch-text">
+      <p>Game records can be downloaded from Saves and records, below the play screen, and are saved as JSON.  The record includes keypresses and full RNG reconstruction, so you can play one keypress at a time, play keypresses automatically, play to the next turn, skip a turn, or skip to a specified turn number.  Going backwards is not supported; to go back, reload the game record.</p>
+      <p>The whole map of the game being replayed, with every unit, is shown below it, and kept up to date as it plays.</p>
+      <p>Games saved using the in-game functionality are stored in browser storage, and will be lost if browser data is cleared.  You can download the save disk to your PC to keep them, and load it again later.</p>
+    </div>
+    <input id="record-file" type="file" accept=".json,application/json" aria-label="Game record file (.json)">
+    <div id="record-message" role="status" class="note"></div>
+    <div id="viewer" hidden>
+      <div class="row">
+        <button id="v-play" type="button">Play</button>
+        <button id="v-step" type="button">One key</button>
+        <button id="v-phase" type="button">Next phase</button>
+        <button id="v-turn" type="button">Next turn</button>
+        <button id="v-skip" type="button" title="Straight to the start of the next turn, without showing the turn in between">Skip a turn</button>
+        <span class="goto"><label>Go to turn <input id="v-goto-turn" type="number" min="1" max="99" inputmode="numeric"></label>
+        <button id="v-goto" type="button">Go</button></span>
+        <label>Speed <select id="v-speed">
+          <option value="2">2 keys a second</option>
+          <option value="8" selected>8 keys a second</option>
+          <option value="30">30 keys a second</option>
+          <option value="0">As fast as it goes</option>
+        </select></label>
+        <label><input id="v-pauses" type="checkbox" checked> The original's pauses</label>
+      </div>
+      <div class="row">
+        <span>Leave watching:</span>
+        <button id="v-take" type="button" title="This game, from the key it has reached, goes on as yours">Play on from here</button>
+        <button id="v-back" type="button" hidden title="The game you were playing before, where you left it">Back to my game</button>
+        <button id="v-new" type="button">New game</button>
+      </div>
+      <div id="where" role="status"></div>
+      <div id="inspect">
+        <p class="note">The whole map, with every unit (Highlord red, Whitestone blue; larger for a stack). Click a square for its units.</p>
+        <div class="inspect-body">
+          <canvas id="overview" aria-label="The whole map with every unit"></canvas>
+          <div id="square" tabindex="0" aria-label="The selected square's units"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <p class="note" id="notice">An unofficial remake, not affiliated with or endorsed by Wizards of the Coast, Hasbro, or the owners of SSI's games. War of the Lance is © 1989 TSR, Inc. and Strategic Simulations, Inc.; Dragonlance is a trademark of Wizards of the Coast LLC.</p>
+  <p class="note" id="credits">This page is free software under the GNU GPL, version 2 or later (<a href="source/GPL-2.0.txt">the licence</a>); <a href="https://github.com/btherl/war-of-the-lance">its source</a> is on GitHub. The TV and monitor video modes are ported from <a href="https://github.com/AppleWin/AppleWin">AppleWin</a>: <a href="source/ntsc.ts">the port's source</a>.</p>
+</main>
+<script type="module" src="/src/ui/main.ts"></script>
+</body>
+</html>

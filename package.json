@@ -1,0 +1,30 @@
+{
+  "name": "war-of-the-lance",
+  "private": true,
+  "license": "GPL-2.0-or-later",
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Faithful browser remake of SSI's War of the Lance (Apple II)",
+  "author": "Brian Herlihy",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/btherl/war-of-the-lance.git"
+  },
+  "homepage": "https://github.com/btherl/war-of-the-lance",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:all": "node tools/test-all.mjs",
+    "test:tools": "node --test tools/*.test.mjs",
+    "build:site": "node tools/build-site.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.3",
+    "@vitest/coverage-v8": "5.0.2",
+    "typescript": "7.0.2",
+    "vite": "8.3.1",
+    "vitest": "5.0.2"
+  }
+}
