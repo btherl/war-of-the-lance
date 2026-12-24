@@ -38,6 +38,15 @@ export function ownerOf(wait: KeyWait, module: number, s: StateBlock): Side | 'n
 }
 
 /**
+ * The status line while a pause of `module` plays, or undefined to leave it as it is. The
+ * computer Highlord's objectives and moves (B and C) wait for no key, so without this the line
+ * would still name the last wait, perhaps the computer Whitestone's.
+ */
+export function pauseStatus(module: number): string | undefined {
+  return module === Module.ComputerTurn || module === Module.ComputerMoves ? 'The computer Highlord is playing.' : undefined;
+}
+
+/**
  * Who presses the keys for a prompt of this owner. The computer Highlord's prompts never
  * reach the UI (the original skips them), so one that did is answered automatically.
  */

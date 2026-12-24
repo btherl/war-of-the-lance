@@ -86,6 +86,7 @@
     .row { display: flex; gap: 10px 20px; align-items: center; flex-wrap: wrap; font-size: 16px; }
     select, button { font: 16px var(--font-body); color: var(--ink); background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: 3px 10px; }
     button { cursor: pointer; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
     .keys { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; font-size: 16px; margin: 0; }
     .keys dt { font-family: var(--font-mono); font-size: 14px; color: var(--ink-2); }
     .keys dd { margin: 0; }
@@ -113,6 +114,7 @@
     .player .side { font-weight: 600; }
     .player .highlord { color: var(--highlord); }
     .player .whitestone { color: var(--whitestone); }
+    #record-quick { border-color: var(--highlord); color: var(--highlord); font-weight: 600; }
     .players-help { border-radius: 50%; width: 24px; height: 24px; padding: 0; font: 600 14px/1 var(--font-body); color: var(--ink-2); }
     #players-help { color: var(--ink-3); font-size: 15px; margin-top: -4px; }
     .heading { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
@@ -240,6 +242,7 @@
   </nav>
 
   <p>Play the (mostly) original game!  Bug fixes and Whitestone AI are on by default, and can be disabled.  Speed controls are also available in the settings below.</p>
+  <p>We recommend you save a game record often.  You can reload these and continue playing.</p>
 
   <section id="setup" class="sheet" data-vignette="scroll">
     <h2>Loading the game</h2>
@@ -259,6 +262,7 @@
         <button id="whitestone-player" class="player" type="button" aria-describedby="players-help"><span class="side whitestone">Whitestone</span> · <span id="whitestone-player-now">Computer</span></button>
         <span id="whitestone-player-pending" class="fix-state pending" hidden></span>
         <button id="players-help-button" class="players-help" type="button" aria-expanded="false" aria-controls="players-help" aria-label="About switching players">?</button>
+        <button id="record-quick" type="button" title="Download this game's record, to load later under Load a game record and play on">Save game record</button>
       </span>
     </div>
     <p id="players-help" hidden>Click a side to switch it between human and computer. The change takes over at the start of the next turn, when the news appears; until then the current player carries on. Click it again before then to cancel.</p>
@@ -284,23 +288,27 @@
     </div>
     <div id="panel-saves" class="panel" hidden>
       <div class="row">
+        <button id="record" type="button">Save a game record</button>
+        <button id="record-previous" type="button" hidden>Save the previous game's record</button>
+      </div>
+      <p class="note"><strong>The best way to save your game.</strong> A game record is a small file (.json) holding the whole game so far, which you keep on your computer. To continue from one, load it under Load a game record, below, press Skip to end, then Play on from here. Save a new record often: it holds the game only up to when you saved it.</p>
+      <div class="row">
         <button id="export" type="button">Download the save disk (.dsk)</button>
         <button id="load-save" type="button">Load a save disk (.dsk)</button>
         <input id="load-save-file" type="file" accept=".dsk,application/octet-stream" hidden>
-        <button id="record" type="button">Download this game's record</button>
-        <button id="record-previous" type="button" hidden>Download the previous game's record</button>
       </div>
       <div id="save-message" role="status" class="note"></div>
-      <p class="note">Saved games go on a save disk kept in this browser, which you can download as a disk image and load again later, here or in another browser. A game record replays a game key by key under Watch a game record, below.</p>
+      <p class="note">The game's own saves go on a save disk kept in this browser, and are lost if the browser's data is cleared. You can download the save disk as a disk image and load it again later, here or in another browser.</p>
     </div>
   </section>
 
   <section id="watch" class="sheet" data-vignette="eye" hidden>
     <div class="heading">
-      <h2>Watch a game record</h2>
+      <h2>Load a game record</h2>
       <button id="watch-about" class="small" type="button" aria-expanded="false" aria-controls="watch-text" hidden>About records</button>
     </div>
     <div id="watch-text">
+      <p>Load a saved game record here.  You can skip to the end and continue playing, or watch the replay.  This is the recommended method of saving games, as in-game saved games are stored in browser storage only.</p>
       <p>Game records can be downloaded from Saves and records, below the play screen, and are saved as JSON.  The record includes keypresses and full RNG reconstruction, so you can play one keypress at a time, play keypresses automatically, play to the next turn, skip a turn, or skip to a specified turn number.  Going backwards is not supported; to go back, reload the game record.</p>
       <p>The whole map of the game being replayed, with every unit, is shown below it, and kept up to date as it plays.</p>
       <p>Games saved using the in-game functionality are stored in browser storage, and will be lost if browser data is cleared.  You can download the save disk to your PC to keep them, and load it again later.</p>
@@ -314,6 +322,7 @@
         <button id="v-phase" type="button">Next phase</button>
         <button id="v-turn" type="button">Next turn</button>
         <button id="v-skip" type="button" title="Straight to the start of the next turn, without showing the turn in between">Skip a turn</button>
+        <button id="v-end" type="button" title="Straight to the record's last key, without showing the game in between: then Play on from here to continue it">Skip to end</button>
         <span class="goto"><label>Go to turn <input id="v-goto-turn" type="number" min="1" max="99" inputmode="numeric"></label>
         <button id="v-goto" type="button">Go</button></span>
         <label>Speed <select id="v-speed">

@@ -38,6 +38,8 @@ export interface ViewerParts {
   turn: HTMLButtonElement;
   /** Straight on, without showing what passes: to the next turn, or to the turn typed in. */
   skip: HTMLButtonElement;
+  /** Straight on to the record's last key, without showing what passes (to play on from there). */
+  end: HTMLButtonElement;
   gotoTurn: HTMLInputElement;
   goto: HTMLButtonElement;
   speed: HTMLSelectElement;
@@ -322,6 +324,7 @@ export function watchRecord(record: GameRecord, disks: OriginalDisks, ui: Viewer
     const from = game.state.peek(TU);
     void skip(() => game.state.peek(TU) !== from);
   };
+  ui.end.onclick = () => void skip(() => false);
   ui.goto.onclick = () => {
     const to = Number(ui.gotoTurn.value);
     if (!Number.isInteger(to) || to < 1) return;

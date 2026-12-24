@@ -29,7 +29,7 @@ import { compiledData } from '../original/compiled';
 import { AiClient, aiSeed } from './ai-client';
 import { Controller } from './controller';
 import type { PauseHow } from './stage';
-import { playersOf } from './owner';
+import { pauseStatus, playersOf } from './owner';
 import { Presenter } from '../rules/computer/presenter';
 import { makeScreen } from '../engine/foundations';
 import type { PauseLabel } from '../engine/api';
@@ -281,6 +281,12 @@ function start(disks: OriginalDisks, saveDisk: RdosSaveDisk, previousRecord?: Ui
     const list = pauses.splice(0);
     for (const p of list) {
       if (stopped) return;
+      // (The computer Highlord's turn waits for no key: named here, until the next wait is.)
+      const during = pauseStatus(p.module);
+      if (during && !aiStopped) {
+        statusText = during;
+        if (!paused) status.textContent = statusText;
+      }
       await controller.playPause(p.how, p, pauseMillis(settings, p.cycles, p.label));
     }
   };
@@ -425,7 +431,7 @@ function start(disks: OriginalDisks, saveDisk: RdosSaveDisk, previousRecord?: Ui
     ev = gen.next(key);
     if (!started && game.module !== Module.Title && game.module !== Module.Setup && game.module !== Module.Opening) {
       started = true;
-      $('record').hidden = false;
+      recordButtons(true);
     }
     if (started) keepRecord();
     if (wasSaving || game.module === 7) void putDisk('save', saveDisk.image);
@@ -448,7 +454,14 @@ function start(disks: OriginalDisks, saveDisk: RdosSaveDisk, previousRecord?: Ui
     humanKey(key);
   };
   window.addEventListener('keydown', onKey);
-  $('record').hidden = !started;
+  // (Saving a record: under Saves and records, greyed out until the game is under way, and
+  // beside the players' chips, which show once it is.)
+  const recordButtons = (on: boolean) => {
+    $<HTMLButtonElement>('record').disabled = !on;
+    $<HTMLButtonElement>('record').title = on ? '' : 'Once a game is under way';
+  };
+  $('record').hidden = false;
+  recordButtons(started);
   $('export').hidden = false;
   $('load-save').hidden = false;
   showSavesTab(true);
@@ -465,7 +478,7 @@ function start(disks: OriginalDisks, saveDisk: RdosSaveDisk, previousRecord?: Ui
   const now = new Date();
   const stamp = [now.getFullYear(), now.getMonth() + 1, now.getDate(), now.getHours(), now.getMinutes()]
     .map((n) => String(n).padStart(2, '0')).join('-');
-  $('record').onclick = () => download(`wotl-game-${stamp}.json`, recordJson());
+  $('record').onclick = $('record-quick').onclick = () => download(`wotl-game-${stamp}.json`, recordJson());
   $('record-previous').hidden = !previousRecord;
   if (previousRecord) {
     $('record-previous').onclick = () => download('wotl-game-previous.json', new TextDecoder().decode(previousRecord));
@@ -640,7 +653,7 @@ function offerRecords(disks: OriginalDisks, saveDisk: RdosSaveDisk): void {
     watched = record;
     watching = watchRecord(record, disks, {
       show: draw,
-      play: $('v-play'), step: $('v-step'), phase: $('v-phase'), turn: $('v-turn'), skip: $('v-skip'), gotoTurn: $('v-goto-turn'), goto: $('v-goto'), speed: $('v-speed'), pauses: $('v-pauses'),
+      play: $('v-play'), step: $('v-step'), phase: $('v-phase'), turn: $('v-turn'), skip: $('v-skip'), end: $('v-end'), gotoTurn: $('v-goto-turn'), goto: $('v-goto'), speed: $('v-speed'), pauses: $('v-pauses'),
       where: $('where'), overview: $('overview'), square: $('square'),
     }, settings);
     session = { stop: watching.stop, fixes, whitestone: !!record.whitestone };

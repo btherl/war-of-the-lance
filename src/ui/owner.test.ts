@@ -14,7 +14,7 @@ import { RdosSaveDisk } from '../engine/save/save-disk';
 import { renamedDisk } from '../test-support/save-disks';
 import { WhitestoneAi } from '../ai/whitestone';
 import { rndFrom } from '../site/simulate';
-import { answeredBy, autoKey, lingerOf, ownerOf, playersOf } from './owner';
+import { answeredBy, autoKey, lingerOf, ownerOf, pauseStatus, playersOf } from './owner';
 
 const disks = loadOriginalDisks();
 
@@ -151,5 +151,16 @@ describe('what a wait or pause shows, for the delays of a game with no human', (
   it("E's pause where a new ally's units have been placed (either side's): the alliances' delay", () => {
     expect(lingerOf(Module.Diplomacy, undefined, 'alliance')).toBe('alliance');
     expect(lingerOf(Module.Diplomacy)).toBeUndefined();
+  });
+});
+
+describe('the status line during a pause', () => {
+  it("names the computer Highlord during its objectives' and moves' pauses (B and C wait for no key)", () => {
+    expect(pauseStatus(Module.ComputerTurn)).toBe('The computer Highlord is playing.');
+    expect(pauseStatus(Module.ComputerMoves)).toBe('The computer Highlord is playing.');
+  });
+
+  it("leaves the line alone in every other module's pauses", () => {
+    for (const m of [Module.Movement, Module.Messages, Module.Status, Module.Quests, Module.Reinforcements]) expect(pauseStatus(m)).toBeUndefined();
   });
 });
